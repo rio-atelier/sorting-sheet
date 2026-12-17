@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#F3F7FD">
+<title>仕分けシート</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="app-icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Shippori+Mincho:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Pearl Blue Bunny — Official shared design tokens (02_TOKENS/design-tokens.css) ===== */
+:root{
+  --pbb-pearl-white:#F9FAFE; --pbb-snow-white:#FFFFFF; --pbb-pearl-blue:#A9BFE8; --pbb-royal-mist-blue:#829ED2;
+  --pbb-ice-blue:#E7EFFB; --pbb-powder-blue:#D6E3F6; --pbb-soft-lavender:#DCD6F0; --pbb-rose-mist:#EBD5E0;
+  --pbb-pearl-silver:#DCE2EC; --pbb-champagne-gold:#D8C49D; --pbb-cloud-gray:#EEF1F7; --pbb-deep-blue-gray:#53627F;
+  --pbb-muted-blue-gray:#8995AA; --pbb-light-gray:#AAB2C1; --pbb-soft-border:#DFE6F2; --pbb-rabbit-card:#FEFBFF;
+  --pbb-gradient-blue:linear-gradient(135deg,#B8CBEE 0%,#91ACDF 100%);
+  --pbb-gradient-background:linear-gradient(180deg,#FFFFFF 0%,#F3F7FD 100%);
+  --pbb-gradient-lavender:linear-gradient(135deg,#E8E2F5 0%,#D8D9F1 100%);
+  --pbb-font-sans:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  --pbb-font-login-heading:"Shippori Mincho","Noto Serif JP",serif;
+  --pbb-size-primary-value:18px; --pbb-size-primary-value-weight:500; --pbb-size-secondary-number:11px;
+  --pbb-size-card-heading:11.5px; --pbb-size-todo-item:11.5px; --pbb-size-notice-body:11.5px; --pbb-size-notice-date:11px;
+  --pbb-size-report-body:11px; --pbb-size-supplement:10.5px; --pbb-size-date-pill:10.5px;
+  --pbb-size-badge-heading:10px; --pbb-size-badge-supplement:9px; --pbb-size-tab-label:11px;
+  --pbb-size-login-input:14px; --pbb-size-login-button:14px; --pbb-size-login-description:12px; --pbb-size-login-heading:19px;
+}
+/* ===== Base ===== */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--pbb-font-sans);background:var(--pbb-gradient-background);color:var(--pbb-deep-blue-gray);min-height:100vh;min-height:100dvh}
+.hidden{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 10px 40px}
+h1.app-title{font-size:22px;font-weight:700;letter-spacing:.05em;color:var(--pbb-deep-blue-gray);margin:2px 4px 2px}
+.sub{font-size:var(--pbb-size-login-description);color:var(--pbb-muted-blue-gray);margin:0 4px}
+.goldline{height:1px;background:linear-gradient(90deg,transparent,var(--pbb-champagne-gold),transparent);margin:10px 0 12px;opacity:.8}
+/* Card: #FEFBFF flat, no glass / no gradient (SPEC: うさぎ色). Double frame per SPEC §7 */
+.card{background:var(--pbb-rabbit-card);border:1.5px solid #D5DBF5;border-radius:20px;padding:9px 12px 8px;margin-bottom:12px;box-shadow:inset 0 0 0 3px #FFFFFF,inset 0 0 0 4.5px #DCE4F7,0 4px 14px rgba(131,158,210,.07)}
+.label{font-size:15px;font-weight:700;color:var(--pbb-deep-blue-gray);letter-spacing:.05em;margin:4px 0 10px}
+.label::after{content:'';display:block;height:1px;background:linear-gradient(90deg,var(--pbb-champagne-gold),transparent);margin-top:5px;opacity:.7}
+.note{font-size:var(--pbb-size-report-body);color:var(--pbb-muted-blue-gray);line-height:1.7}
+.err{font-size:13px;color:#A8556F;line-height:1.6}
+button{font-family:inherit}
+button.main{min-height:44px;padding:0 22px;border-radius:22px;background:linear-gradient(180deg,#CDDDF7 0%,#AEC6EF 42%,#91ACDF 100%);color:#fff;border:1px solid rgba(130,158,210,.6);font-weight:700;font-size:14px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 12px rgba(120,158,210,.25);text-shadow:0 1px 1px rgba(90,120,190,.25)}
+button.main:active{transform:scale(.97)}
+button.main:disabled{background:var(--pbb-soft-border);color:#93A1BC;box-shadow:none;text-shadow:none;cursor:default;transform:none}
+button.ghost{min-height:44px;padding:0 18px;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#F2F7FD);border:1px solid #B9CBEA;color:#3D4E78;font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(120,158,210,.12)}
+button.ghost:active{transform:scale(.97);background:var(--pbb-powder-blue)}
+button.ghost:disabled{opacity:.5;cursor:default;transform:none}
+button.danger{background:linear-gradient(180deg,#E7BFD1,#D89FB4);border:1px solid #D89FB4;color:#fff;font-weight:700}
+.linkbtn{background:none;border:none;color:var(--pbb-royal-mist-blue);font-weight:700;font-size:13px;cursor:pointer;padding:8px 10px;border-radius:999px}
+.linkbtn:active{background:var(--pbb-ice-blue)}
+/* Inputs: pearl-glass style is for input fields only */
+input[type=text],input[type=number],input[type=date],input[type=email],input[type=password],input[type=search],textarea{width:100%;padding:11px 12px;border:1px solid var(--pbb-soft-border);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.75) 0%,rgba(231,239,251,.55) 55%,rgba(255,255,255,.9) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 2px 6px rgba(131,158,210,.12),0 1px 3px rgba(131,158,210,.08);color:var(--pbb-deep-blue-gray);font-family:inherit;font-size:16px;margin-bottom:10px;-webkit-appearance:none;appearance:none}
+textarea{min-height:96px;resize:vertical;line-height:1.7}
+input::placeholder,textarea::placeholder{color:var(--pbb-muted-blue-gray)}
+input:focus,textarea:focus{border-color:var(--pbb-royal-mist-blue);box-shadow:0 0 0 3px rgba(130,158,210,.16),inset 0 2px 5px rgba(131,158,210,.09);outline:none}
+label.flabel{font-size:12px;color:var(--pbb-muted-blue-gray);display:block;margin:0 0 3px 2px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;background:linear-gradient(180deg,#FFFFFF,#F4F8FD);border:1px solid #C4D4EF;color:#3D4E78;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;box-shadow:inset 0 1px 0 #fff,0 2px 5px rgba(131,158,210,.10)}
+.chip:active{transform:scale(.96)}
+.chip.on{background:linear-gradient(180deg,#CDDDF7,#91ACDF);color:#fff;border-color:rgba(130,158,210,.5)}
+.chip .cnt{font-size:11px;opacity:.75;font-weight:500}
+/* Segmented status switch (レシピの .seg 様式) */
+.seg{display:flex;gap:0;background:linear-gradient(180deg,#D9E5F8,#E9F1FC);border:1px solid #C2D5F0;border-radius:999px;padding:3px;box-shadow:inset 0 2px 6px rgba(120,158,210,.20)}
+.seg button{flex:1;min-height:36px;border:none;background:transparent;border-radius:999px;color:#66779F;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.seg button.on{background:linear-gradient(180deg,#CDDDF7,#91ACDF);color:#fff;box-shadow:0 3px 9px rgba(120,158,210,.30)}
+.seg button:disabled{opacity:.5;cursor:default}
+/* Sorting rows */
+.sname{font-size:15px;font-weight:700;color:var(--pbb-deep-blue-gray);letter-spacing:.03em;margin:2px 0 4px;word-break:break-word}
+.sdesc{font-size:13px;color:var(--pbb-deep-blue-gray);line-height:1.7;margin:0 0 6px;word-break:break-word;white-space:pre-wrap}
+.smemo{font-size:12.5px;color:var(--pbb-deep-blue-gray);line-height:1.7;background:var(--pbb-ice-blue);border-radius:10px;padding:7px 10px;margin:0 0 8px;word-break:break-word;white-space:pre-wrap}
+.smemo .mtag{font-size:10.5px;font-weight:700;color:#4A6FA5;display:block;margin-bottom:2px}
+.del-note{font-size:11.5px;color:#A8556F;line-height:1.6;margin:8px 0 2px}
+.srow-btns{display:flex;gap:8px;margin-top:10px}
+.srow-btns button{flex:1}
+/* Modal */
+.cfm-back{position:fixed;inset:0;z-index:300;background:rgba(83,98,127,.38);display:flex;align-items:center;justify-content:center;padding:20px}
+.cfm-card{background:var(--pbb-rabbit-card);border:1px solid var(--pbb-soft-border);border-radius:20px;box-shadow:0 18px 40px rgba(83,98,127,.20);padding:22px 18px 18px;width:min(340px,90vw)}
+.cfm-msg{font-size:14px;color:var(--pbb-deep-blue-gray);margin:0 0 16px;line-height:1.7;text-align:center}
+.cfm-row{display:flex;gap:10px}
+.cfm-row button{flex:1}
+.empty{text-align:center;padding:18px 8px}
+.empty img{width:130px;max-width:50%;opacity:.95}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--pbb-powder-blue);border-top-color:var(--pbb-royal-mist-blue);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.auth-head{font-family:var(--pbb-font-login-heading);font-size:var(--pbb-size-login-heading);font-weight:600;color:var(--pbb-deep-blue-gray);letter-spacing:.06em;margin:6px 0 4px;text-align:center}
+.auth-mascot{display:block;width:120px;margin:6px auto 0}
+input.auth-in{font-size:var(--pbb-size-login-input)}
+button.auth-btn{font-size:var(--pbb-size-login-button);width:100%}
+.loading{text-align:center;padding:60px 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ===== セッション復元中（復元が終わるまでこれだけを表示する） ===== -->
+  <div id="viewLoading">
+    <div class="loading">
+      <img class="auth-mascot" src="assets/mascot.png" alt="">
+      <p class="note" style="margin-top:16px"><span class="spin"></span>セッションを復元しています…</p>
+    </div>
+  </div>
+
+  <!-- ===== ログイン ===== -->
+  <div id="viewAuth" class="hidden">
+    <img class="auth-mascot" src="assets/mascot.png" alt="Pearl Blue Bunny マスコット">
+    <p class="auth-head">仕分けシート</p>
+    <p class="sub" style="text-align:center;margin-bottom:14px">ログインして、仕分けシートを開いてください。</p>
+    <div class="card">
+      <p class="label">ログイン</p>
+      <label class="flabel">メールアドレス</label>
+      <input type="email" class="auth-in" id="authEmail" autocomplete="email">
+      <label class="flabel">パスワード</label>
+      <input type="password" class="auth-in" id="authPass" autocomplete="current-password">
+      <button class="main auth-btn" id="authSignIn">ログイン</button>
+      <p class="note" style="margin-top:10px">このアプリは新規登録を受け付けていません。アカウントをお持ちの方のみログインできます。</p>
+      <p class="err" id="authMsg" style="margin-top:6px"></p>
+    </div>
+  </div>
+
+  <!-- ===== アプリ本体 ===== -->
+  <div id="viewApp" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><h1 class="app-title">仕分けシート</h1><p class="sub">スペースの仕分けは、ここで印だけ。</p></div>
+      <button class="linkbtn" id="authSignOut" type="button">ログアウト</button>
+    </div>
+    <div class="goldline"></div>
+
+    <!-- 一覧 -->
+    <div id="viewList">
+      <div class="chips" id="filterChips" style="margin-bottom:12px"></div>
+      <button class="main" id="addOpen" type="button" style="width:100%;margin-bottom:12px">＋ スペースを追加</button>
+      <p class="err hidden" id="listErr"></p>
+      <div id="listBody"></div>
+    </div>
+
+    <!-- 追加・編集フォーム -->
+    <div id="viewForm" class="hidden">
+      <button class="ghost" id="formBack" type="button">← もどる</button>
+      <div class="card" style="margin-top:12px">
+        <p class="label" id="formTitle">スペースを追加</p>
+        <label class="flabel">名称（必須・60字まで）</label>
+        <input type="text" id="fName" maxlength="60" placeholder="スペースの名前">
+        <label class="flabel">説明（200字まで）</label>
+        <textarea id="fDesc" maxlength="200" style="min-height:64px"></textarea>
+        <div id="memoBlock">
+          <label class="flabel">メモ（1000字まで）</label>
+          <textarea id="fMemo" maxlength="1000"></textarea>
+        </div>
+        <p class="err hidden" id="formErr"></p>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="main" id="formSave" type="button" style="flex:1">保存する</button>
+          <button class="ghost" id="formCancel" type="button">キャンセル</button>
+        </div>
+        <p class="note">保存ボタンが押されるまで、内容は保存されません。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- アプリ内確認モーダル -->
+<div class="cfm-back hidden" id="cfmBack">
+  <div class="cfm-card">
+    <p class="cfm-msg" id="cfmMsg"></p>
+    <div id="cfmExtra"></div>
+    <div class="cfm-row">
+      <button class="ghost" id="cfmCancel" type="button">キャンセル</button>
+      <button class="main" id="cfmOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   CONFIG — 家計簿・レシピと同一プロジェクト（publishable key は公開キー）
+   ============================================================ */
+const SUPABASE_URL = "https://hydseptrtohtsztgpyti.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bXn_JSST8lKaN1lYHzzxWw_KxjJAFg1";
+
+/* ---------- ユーティリティ ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
+
+/* ---------- 状態 ---------- */
+const STATUSES = [
+  { key: 'undecided', label: '未定' },
+  { key: 'keep',      label: '残す' },
+  { key: 'delete',    label: '削除' },
+  { key: 'improve',   label: '改善' }
+];
+const STATUS_LABEL = { undecided: '未定', keep: '残す', delete: '削除', improve: '改善' };
+let items = [];            // sorting_items テーブルの行（DBのカラム名のまま）
+let filterKey = 'all';     // 'all' | status key
+let editId = null;         // 編集中の行 id（null = 追加モード）
+
+/* ============================================================
+   認証ストレージ — 家計簿・レシピから複製（DB名 'ledger-app' / ストア 'kv'、
+   セッションキーは supabase-js 既定のまま＝家計簿・レシピと同一になる）
+   ============================================================ */
+const idbStore = {
+  db: null,
+  open(){ return new Promise((res, rej) => {
+    if(this.db) return res(this.db);
+    const rq = indexedDB.open('ledger-app', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { this.db = rq.result; res(this.db); };
+    rq.onerror = () => rej(rq.error);
+  }); },
+  async getItem(key){
+    try{ const db = await this.open();
+      const v = await new Promise((res, rej) => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); });
+      if(v != null) return v;
+    }catch(e){}
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async setItem(key, value){
+    try{ localStorage.setItem(key, value); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').put(value, key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  },
+  async removeItem(key){
+    try{ localStorage.removeItem(key); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').delete(key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  }
+};
+let sb = null, sbUser = null;
+if(window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: idbStore, persistSession: true, autoRefreshToken: true } });
+}
+
+/* ---------- アプリ内モーダル（ブラウザ標準 confirm は使わない。レシピと同型） ---------- */
+let cfmResolve = null;
+function askConfirm(msg, okLabel){
+  return new Promise(res => {
+    cfmResolve = res;
+    $('cfmMsg').textContent = msg;
+    $('cfmExtra').innerHTML = '';
+    $('cfmOk').textContent = okLabel || 'OK';
+    $('cfmBack').classList.remove('hidden');
+  });
+}
+function cfmDone(v){
+  $('cfmBack').classList.add('hidden');
+  $('cfmExtra').innerHTML = '';
+  if(cfmResolve){ const r = cfmResolve; cfmResolve = null; r(v); }
+}
+$('cfmOk').onclick = () => cfmDone(true);
+$('cfmCancel').onclick = () => cfmDone(false);
+
+/* ============================================================
+   データ操作（すべて sorting_items テーブル経由）
+   ============================================================ */
+async function loadAll(){
+  const r = await sb.from('sorting_items').select('*').order('created_at', { ascending: true }).order('id', { ascending: true });
+  if(r.error) throw r.error;
+  items = r.data || [];
+}
+function statusCounts(){
+  const c = { all: items.length, undecided: 0, keep: 0, delete: 0, improve: 0 };
+  items.forEach(it => { if(c[it.status] != null) c[it.status]++; });
+  return c;
+}
+async function setStatus(it, status){
+  if(it.status === status) return;
+  const r = await sb.from('sorting_items').update({ status: status, updated_at: new Date().toISOString() }).eq('id', it.id);
+  if(r.error){ showListErr('状態の変更に失敗しました: ' + r.error.message); return; }
+  await reloadList();
+}
+async function removeItem(it){
+  const ok = await askConfirm('「' + (it.name || '') + '」をシートから外しますか？\nシートから行を外すだけで、実際のスペースは削除されません。', '行を外す');
+  if(!ok) return;
+  const r = await sb.from('sorting_items').delete().eq('id', it.id);
+  if(r.error){ showListErr('行を外すのに失敗しました: ' + r.error.message); return; }
+  await reloadList();
+}
+async function reloadList(){
+  try{ await loadAll(); renderList(); }
+  catch(e){ showListErr('データの読み込みに失敗しました: ' + (e.message || e)); }
+}
+function showListErr(msg){
+  $('listErr').textContent = msg;
+  $('listErr').classList.remove('hidden');
+}
+
+/* ============================================================
+   描画
+   ============================================================ */
+function renderChips(){
+  const c = statusCounts();
+  const defs = [{ key: 'all', label: 'すべて' }].concat(STATUSES);
+  $('filterChips').innerHTML = defs.map(d =>
+    '<button type="button" class="chip' + (filterKey === d.key ? ' on' : '') + '" data-f="' + d.key + '">' +
+    esc(d.label) + ' <span class="cnt">' + c[d.key] + '</span></button>'
+  ).join('');
+  $('filterChips').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filterKey = b.dataset.f; renderList(); });
+}
+function renderList(){
+  $('listErr').classList.add('hidden');
+  renderChips();
+  const rows = filterKey === 'all' ? items : items.filter(it => it.status === filterKey);
+  if(!rows.length){
+    $('listBody').innerHTML = '<div class="card"><div class="empty"><img src="assets/mascot.png" alt=""><p class="note">' +
+      (items.length ? 'この状態のスペースはまだありません。' : 'まだスペースが登録されていません。「＋ スペースを追加」から登録できます。') +
+      '</p></div></div>';
+    return;
+  }
+  $('listBody').innerHTML = rows.map(it => {
+    const seg = STATUSES.map(s =>
+      '<button type="button" data-act="status" data-id="' + it.id + '" data-v="' + s.key + '"' +
+      (it.status === s.key ? ' class="on"' : '') + '>' + s.label + '</button>'
+    ).join('');
+    return '<div class="card">' +
+      '<p class="sname">' + esc(it.name) + '</p>' +
+      (it.description ? '<p class="sdesc">' + esc(it.description) + '</p>' : '') +
+      (it.memo ? '<p class="smemo"><span class="mtag">メモ</span>' + esc(it.memo) + '</p>' : '') +
+      '<div class="seg">' + seg + '</div>' +
+      (it.status === 'delete' ? '<p class="del-note">「削除」は印だけです。実際のスペースは消えません。</p>' : '') +
+      '<div class="srow-btns">' +
+        '<button type="button" class="ghost" data-act="edit" data-id="' + it.id + '">編集</button>' +
+        '<button type="button" class="ghost" data-act="remove" data-id="' + it.id + '">行を外す</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+  $('listBody').querySelectorAll('[data-act]').forEach(b => {
+    const it = items.find(x => x.id === b.dataset.id);
+    if(!it) return;
+    if(b.dataset.act === 'status') b.onclick = () => setStatus(it, b.dataset.v);
+    else if(b.dataset.act === 'edit') b.onclick = () => openForm(it);
+    else if(b.dataset.act === 'remove') b.onclick = () => removeItem(it);
+  });
+}
+
+/* ============================================================
+   追加・編集フォーム
+   ============================================================ */
+function show(view){
+  $('viewList').classList.toggle('hidden', view !== 'list');
+  $('viewForm').classList.toggle('hidden', view !== 'form');
+}
+function openForm(it){
+  editId = it ? it.id : null;
+  $('formTitle').textContent = it ? 'スペースを編集' : 'スペースを追加';
+  $('fName').value = it ? (it.name || '') : '';
+  $('fDesc').value = it ? (it.description || '') : '';
+  $('fMemo').value = it ? (it.memo || '') : '';
+  $('memoBlock').classList.toggle('hidden', !it);
+  $('formErr').classList.add('hidden');
+  show('form');
+}
+function formError(msg){
+  $('formErr').textContent = msg;
+  $('formErr').classList.remove('hidden');
+}
+$('addOpen').onclick = () => openForm(null);
+$('formBack').onclick = () => show('list');
+$('formCancel').onclick = () => show('list');
+$('formSave').onclick = async () => {
+  const name = $('fName').value.trim();
+  const desc = $('fDesc').value.trim();
+  const memo = editId ? $('fMemo').value : '';
+  if(!name){ formError('名称を入力してください。'); return; }
+  if(name.length > 60){ formError('名称は60字までです。'); return; }
+  if(desc.length > 200){ formError('説明は200字までです。'); return; }
+  if(memo.length > 1000){ formError('メモは1000字までです。'); return; }
+  $('formErr').classList.add('hidden');
+  $('formSave').disabled = true;
+  try{
+    if(editId){
+      const r = await sb.from('sorting_items').update({ name: name, description: desc, memo: memo, updated_at: new Date().toISOString() }).eq('id', editId);
+      if(r.error) throw r.error;
+    } else {
+      const r = await sb.from('sorting_items').insert({ user_id: sbUser.id, source_id: null, name: name, description: desc, status: 'undecided', memo: '' });
+      if(r.error) throw r.error;
+    }
+  }catch(e){
+    $('formSave').disabled = false;
+    formError('保存に失敗しました: ' + (e.message || e));
+    return;
+  }
+  $('formSave').disabled = false;
+  await reloadList();
+  show('list');
+};
+
+/* ============================================================
+   認証・起動
+   セッション復元が終わるまでは「復元中」表示のみとし、ログイン画面も
+   データも出さない。未ログインと確定した時だけログイン画面を出す。
+   データ取得は復元完了後にのみ開始する。
+   エラー時は勝手にサインアウトしない（レシピと同方針）。
+   ============================================================ */
+function showAuth(){
+  $('viewLoading').classList.add('hidden');
+  $('viewAuth').classList.remove('hidden');
+  $('viewApp').classList.add('hidden');
+}
+async function boot(){
+  if(!sb){ showAuth(); $('authMsg').textContent = '接続の初期化に失敗しました。通信環境を確認して、ページを開き直してください。'; return; }
+  if(!sbUser){ showAuth(); return; }
+  $('viewLoading').classList.add('hidden');
+  $('viewAuth').classList.add('hidden');
+  $('viewApp').classList.remove('hidden');
+  $('listBody').innerHTML = '<div class="card"><p class="note"><span class="spin"></span>読み込んでいます…</p></div>';
+  try{
+    await loadAll();
+  }catch(e){
+    $('listBody').innerHTML = '<div class="card"><div class="empty"><img src="assets/mascot.png" alt=""><p class="err">データの読み込みに失敗しました: ' + esc(e.message || e) + '</p><button class="ghost" id="retryLoad" type="button">もう一度読み込む</button></div></div>';
+    const rb = $('retryLoad'); if(rb) rb.onclick = boot;
+    return;
+  }
+  show('list');
+  renderList();
+}
+async function initAuth(){
+  const sess = await sb.auth.getSession();
+  sbUser = sess.data.session ? sess.data.session.user : null;
+  let booted = false;
+  sb.auth.onAuthStateChange(async (ev, session) => {
+    sbUser = session ? session.user : null;
+    if(ev === 'SIGNED_OUT'){ showAuth(); return; }
+    if(sbUser && !booted){ booted = true; await boot(); }
+  });
+  if(sbUser){ booted = true; await boot(); }
+  else showAuth();
+}
+if(sb){
+  $('authSignIn').onclick = async () => {
+    $('authMsg').textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: $('authEmail').value.trim(), password: $('authPass').value });
+    if(r.error){ $('authMsg').textContent = 'ログインできませんでした: ' + r.error.message; return; }
+    sbUser = r.data.user;
+    await boot();
+  };
+  $('authSignOut').onclick = async () => { await sb.auth.signOut(); showAuth(); };
+  initAuth().catch(e => { showAuth(); $('authMsg').textContent = '初期化に失敗しました: ' + (e.message || e); });
+} else {
+  showAuth();
+}
+</script>
+</body>
+</html>

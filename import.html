@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仕分けシート移行データ投入ツール（一回限り）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#FFFFFF 0%,#F3F7FD 100%);color:#53627F;min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:24px 14px 60px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{font-size:12px;color:#8995AA;margin:0 0 16px;line-height:1.7}
+  .card{background:#FEFBFF;border:1.5px solid #D5DBF5;border-radius:16px;padding:14px 16px;margin-bottom:14px}
+  .label{font-size:14px;font-weight:700;margin:0 0 8px}
+  .note{font-size:12px;color:#8995AA;line-height:1.8}
+  .err{font-size:13px;color:#A8556F;line-height:1.7;white-space:pre-wrap}
+  .ok{color:#3E7C4F;font-weight:700}
+  .bad{color:#A8556F;font-weight:700}
+  input[type=email],input[type=password]{width:100%;padding:11px 12px;border:1px solid #DFE6F2;border-radius:12px;font-family:inherit;font-size:16px;margin-bottom:10px;color:#53627F}
+  input[type=file]{font-family:inherit;font-size:13px;margin:4px 0 10px}
+  button{font-family:inherit;min-height:44px;padding:0 22px;border-radius:22px;background:linear-gradient(180deg,#CDDDF7 0%,#AEC6EF 42%,#91ACDF 100%);color:#fff;border:1px solid rgba(130,158,210,.6);font-weight:700;font-size:14px;cursor:pointer}
+  button:disabled{background:#DFE6F2;color:#93A1BC;cursor:default}
+  button.ghost{background:#fff;color:#3D4E78;border:1px solid #B9CBEA;min-height:36px;font-size:13px;padding:0 16px}
+  .hidden{display:none!important}
+  progress{width:100%;height:18px}
+  #log{font-size:12px;line-height:1.8;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow:auto;background:#F3F7FD;border-radius:10px;padding:10px 12px}
+  table{border-collapse:collapse;font-size:13px}
+  td,th{border:1px solid #DFE6F2;padding:6px 12px;text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>仕分けシート移行データ投入ツール</h1>
+  <p class="sub">一回限りの使い捨てツールです。現行スペース「仕分けシート」から取得したバックアップJSONを、Supabase の sorting_items テーブルへ投入します。<br>
+  この投入は<strong>冪等</strong>です（user_id + source_id で upsert）。途中で失敗しても、同じ手順でもう一度実行すれば安全に反映されます。<br>
+  <strong>投入中は同じブラウザでアプリ本体や他のタブを開かないでください（セッションの競合防止）。</strong>このページは投入前・検証前にセッションの実効性を確認し、失効していたら投入を止めて再ログインを案内します。<br>
+  なお、このシートへの投入は「印」の移行だけです。実際のスペースは削除・変更されません。</p>
+
+  <!-- ログイン -->
+  <div class="card" id="viewAuth">
+    <p class="label">ログイン</p>
+    <p class="note">仕分けシートアプリと同じアカウントでログインしてください。すでにアプリ側でログイン済みの場合、この画面は表示されません（セッションは家計簿方式の保存から復元されます）。</p>
+    <input type="email" id="authEmail" placeholder="メールアドレス" autocomplete="email">
+    <input type="password" id="authPass" placeholder="パスワード" autocomplete="current-password">
+    <button id="authSignIn" type="button">ログイン</button>
+    <p class="err" id="authMsg"></p>
+  </div>
+
+  <!-- 投入UI -->
+  <div class="card hidden" id="viewTool">
+    <p class="label">投入データの選択</p>
+    <p class="note">ログイン中: <span id="userInfo"></span> <button class="ghost" id="authSignOut" type="button">ログアウト</button></p>
+    <p class="note">セッション状態: <span id="sessionStatus">未確認</span></p>
+    <p class="note">「ログイン中」の表示は端末に残ったユーザー情報で出ることがあり、実際の認証が失効していても変わりません。投入前に必ず上のセッション状態が「有効」であることを確認してください。</p>
+    <p class="label" style="font-size:13px">バックアップJSON（{"items":[...]} 形式、または配列そのまま）</p>
+    <input type="file" id="fileBackup" accept=".json,application/json">
+    <p class="note" id="infoBackup"></p>
+    <button id="btnStart" type="button" disabled>投入を開始する</button>
+    <p class="err" id="toolMsg"></p>
+  </div>
+
+  <!-- 進捗 -->
+  <div class="card hidden" id="viewProgress">
+    <p class="label">進捗</p>
+    <p class="note" id="progressText">待機中</p>
+    <progress id="progressBar" value="0" max="100"></progress>
+    <div id="log"></div>
+  </div>
+
+  <!-- 結果 -->
+  <div class="card hidden" id="viewResult">
+    <p class="label">結果・検証</p>
+    <div id="verifyArea"></div>
+    <p class="label" style="font-size:13px;margin-top:14px">エラー一覧（<span id="errCount">0</span>件）</p>
+    <p class="err" id="errList">なし</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============================================================
+   CONFIG — index.html と同一（家計簿・レシピと同一プロジェクト、publishable key は公開キー）
+   ============================================================ */
+const SUPABASE_URL = "https://hydseptrtohtsztgpyti.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_bXn_JSST8lKaN1lYHzzxWw_KxjJAFg1";
+const BATCH_SIZE = 100;
+const EXPECTED = { total: 16, keep: 10, delete: 2, undecided: 4, improve: 0, memoNonEmpty: 0 };
+const VALID_STATUS = ['undecided', 'keep', 'delete', 'improve'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ============================================================
+   認証ストレージ — index.html / 家計簿・レシピから複製
+   （DB名 'ledger-app' / ストア 'kv'、セッションキーは既定のまま）
+   ============================================================ */
+const idbStore = {
+  db: null,
+  open(){ return new Promise((res, rej) => {
+    if(this.db) return res(this.db);
+    const rq = indexedDB.open('ledger-app', 1);
+    rq.onupgradeneeded = () => { rq.result.createObjectStore('kv'); };
+    rq.onsuccess = () => { this.db = rq.result; res(this.db); };
+    rq.onerror = () => rej(rq.error);
+  }); },
+  async getItem(key){
+    try{ const db = await this.open();
+      const v = await new Promise((res, rej) => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error); });
+      if(v != null) return v;
+    }catch(e){}
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async setItem(key, value){
+    try{ localStorage.setItem(key, value); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').put(value, key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  },
+  async removeItem(key){
+    try{ localStorage.removeItem(key); }catch(e){}
+    try{ const db = await this.open();
+      await new Promise((res, rej) => { const rq = db.transaction('kv','readwrite').objectStore('kv').delete(key); rq.onsuccess = () => res(); rq.onerror = () => rej(rq.error); });
+    }catch(e){}
+  }
+};
+let sb = null, sbUser = null;
+if(window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: idbStore, persistSession: true, autoRefreshToken: true } });
+}
+
+/* ============================================================
+   フィールドマッピング
+   バックアップ側の行（source_id または id、created_at または createdAt を許容）を
+   sorting_items の行へ変換する。created_at は移行元の値を保持する
+   （一覧の登録順を再現するため）。updated_at も移行元の created_at に揃える。
+   ============================================================ */
+function convert(row, userId){
+  const sourceId = row.source_id != null ? row.source_id : (row.id != null ? row.id : null);
+  const createdAt = row.created_at != null ? row.created_at : (row.createdAt != null ? row.createdAt : null);
+  const status = row.status != null ? row.status : 'undecided';
+  return {
+    source_id: sourceId,
+    name: row.name != null ? String(row.name) : '',
+    description: row.description != null ? String(row.description) : '',
+    status: status,
+    memo: row.memo != null ? String(row.memo) : '',
+    created_at: createdAt,
+    updated_at: createdAt,
+    user_id: userId
+  };
+}
+
+/* ============================================================
+   状態・ログ・エラー収集
+   ============================================================ */
+let backupRows = null;   // 変換前の行
+const errors = [];
+function log(msg){
+  const el = $('log');
+  el.textContent += (el.textContent ? '\n' : '') + msg;
+  el.scrollTop = el.scrollHeight;
+}
+function addError(msg){ errors.push(msg); log('エラー: ' + msg); }
+function setProgress(done, total, label){
+  $('progressText').textContent = label + ' — ' + done + ' / ' + total;
+  $('progressBar').value = total > 0 ? Math.round(done / total * 100) : 0;
+}
+function refreshStartEnabled(){
+  $('btnStart').disabled = !(sbUser && backupRows);
+}
+
+/* ============================================================
+   セッションの実効性チェック（レシピ import と同方針）
+   表示上の「ログイン中」はキャッシュされたユーザー情報で出続けるため、
+   必ず supabase.auth.getUser()（サーバー確認）で実際に認証が
+   生きているかを確認する。失効していたら投入を始めない。
+   ============================================================ */
+function setSessionStatus(text, ok){
+  const el = $('sessionStatus');
+  if(!el) return;
+  el.textContent = text;
+  el.className = ok === true ? 'ok' : (ok === false ? 'bad' : '');
+}
+async function checkSession(){
+  if(!sb){ setSessionStatus('無効（接続が初期化されていません）', false); return false; }
+  setSessionStatus('確認中…', null);
+  try{
+    const r = await sb.auth.getUser();
+    if(r.error || !r.data || !r.data.user){
+      sbUser = null;
+      setSessionStatus('失効しています — 再ログインしてください', false);
+      log('セッション確認: 失効しています' + (r.error ? '（' + r.error.message + '）' : ''));
+      showAuth();
+      $('authMsg').textContent = 'セッションが失効しています。再ログインしてください。';
+      refreshStartEnabled();
+      return false;
+    }
+    sbUser = r.data.user;
+    $('userInfo').textContent = sbUser.email || sbUser.id;
+    setSessionStatus('有効（' + (sbUser.email || sbUser.id) + '／' + new Date().toLocaleTimeString('ja-JP') + ' 確認）', true);
+    refreshStartEnabled();
+    return true;
+  }catch(err){
+    sbUser = null;
+    setSessionStatus('確認できませんでした（' + (err.message || err) + '）', false);
+    refreshStartEnabled();
+    return false;
+  }
+}
+
+/* ---------- ファイル読み込み ---------- */
+$('fileBackup').addEventListener('change', async e => {
+  backupRows = null; $('infoBackup').textContent = ''; $('toolMsg').textContent = '';
+  const f = e.target.files[0]; if(!f) { refreshStartEnabled(); return; }
+  try{
+    const data = JSON.parse(await f.text());
+    const arr = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
+    if(!arr) throw new Error('{"items":[...]} 形式でも配列でもありません');
+    backupRows = arr;
+    const dist = { undecided: 0, keep: 0, delete: 0, improve: 0 };
+    arr.forEach(r => { const s = r.status != null ? r.status : 'undecided'; if(dist[s] != null) dist[s]++; });
+    $('infoBackup').textContent = '読み込みOK: ' + arr.length + '件（未定 ' + dist.undecided + '／残す ' + dist.keep + '／削除 ' + dist.delete + '／改善 ' + dist.improve + '）／ 期待値 ' + EXPECTED.total + '件（未定 ' + EXPECTED.undecided + '／残す ' + EXPECTED.keep + '／削除 ' + EXPECTED.delete + '／改善 ' + EXPECTED.improve + '）';
+  }catch(err){ $('toolMsg').textContent = 'バックアップJSONの読み込みに失敗しました: ' + (err.message || err); }
+  refreshStartEnabled();
+});
+
+/* ============================================================
+   投入処理
+   ============================================================ */
+async function importItems(userId){
+  if(!(await checkSession())){
+    addError('投入を中止しました: セッションが無効です（未ログイン扱いのため投入しません）');
+    return;
+  }
+  const rows = [];
+  backupRows.forEach((raw, i) => {
+    const row = convert(raw, userId);
+    if(row.source_id == null){ addError('変換スキップ（' + (i + 1) + '行目）: source_id / id がありません'); return; }
+    if(!row.name){ addError('変換スキップ（' + (i + 1) + '行目）: name が空です'); return; }
+    if(!VALID_STATUS.includes(row.status)){ addError('変換スキップ（' + (i + 1) + '行目）: status が不正です（' + row.status + '）'); return; }
+    if(!row.created_at){ addError('変換スキップ（' + (i + 1) + '行目）: created_at がありません（登録順を再現できないため投入しません）'); return; }
+    rows.push(row);
+  });
+  log('変換OK: ' + rows.length + '件 / バックアップ ' + backupRows.length + '件');
+  let done = 0;
+  for(let start = 0; start < rows.length; start += BATCH_SIZE){
+    const batch = rows.slice(start, start + BATCH_SIZE);
+    const r = await sb.from('sorting_items').upsert(batch, { onConflict: 'user_id,source_id' });
+    if(r.error){
+      addError('upsert バッチ（' + (start + 1) + '〜' + (start + batch.length) + '件目）: ' + r.error.message);
+    }
+    done += batch.length;
+    setProgress(done, rows.length, '投入中');
+    log('upsert: ' + done + ' / ' + rows.length);
+  }
+}
+
+async function verifyAndReport(){
+  const area = $('verifyArea');
+  // 検証もセッション必須：anon 状態では件数が正しく取れないため、無効なら検証しない
+  if(!(await checkSession())){
+    area.innerHTML = '<p class="err">検証できませんでした（未ログイン）: セッションが無効なため、件数の照合は行っていません。再ログインしてから再実行してください（投入は冪等です）。</p>';
+    $('errCount').textContent = errors.length;
+    $('errList').textContent = errors.length ? errors.join('\n') : 'なし';
+    $('viewResult').classList.remove('hidden');
+    return;
+  }
+  let actual = null;
+  try{
+    const r = await sb.from('sorting_items').select('status, memo');
+    if(r.error) throw new Error(r.error.message);
+    const rows = r.data || [];
+    actual = { total: rows.length, keep: 0, delete: 0, undecided: 0, improve: 0, memoNonEmpty: 0 };
+    rows.forEach(row => {
+      if(actual[row.status] != null) actual[row.status]++;
+      if(row.memo) actual.memoNonEmpty++;
+    });
+  }catch(err){ addError('検証（全件取得）: ' + (err.message || err)); }
+
+  const row = (label, expected, act) => {
+    const ok = act === expected;
+    return '<tr><td>' + esc(label) + '</td><td>' + expected + '</td><td>' + (act == null ? '取得失敗' : act) + '</td><td class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'OK' : 'MISMATCH') + '</td></tr>';
+  };
+  area.innerHTML = '<table><tr><th>項目</th><th>期待値</th><th>実測</th><th>判定</th></tr>'
+    + row('総件数', EXPECTED.total, actual ? actual.total : null)
+    + row('残す（keep）', EXPECTED.keep, actual ? actual.keep : null)
+    + row('削除（delete）', EXPECTED.delete, actual ? actual.delete : null)
+    + row('未定（undecided）', EXPECTED.undecided, actual ? actual.undecided : null)
+    + row('改善（improve）', EXPECTED.improve, actual ? actual.improve : null)
+    + row('メモ非空', EXPECTED.memoNonEmpty, actual ? actual.memoNonEmpty : null)
+    + '</table>'
+    + '<p class="note">判定が MISMATCH の場合は、エラー一覧を確認のうえ、このページから再実行してください（冪等なので二重投入にはなりません）。</p>';
+
+  $('errCount').textContent = errors.length;
+  $('errList').textContent = errors.length ? errors.join('\n') : 'なし';
+  $('viewResult').classList.remove('hidden');
+}
+
+$('btnStart').onclick = async () => {
+  if(!sbUser || !backupRows) return;
+  $('btnStart').disabled = true;
+  // 押下直前にサーバー確認：失効していたら投入を開始しない
+  if(!(await checkSession())){
+    $('toolMsg').textContent = 'セッションが失効しています。投入は開始しませんでした。再ログインしてください。';
+    return;
+  }
+  $('toolMsg').textContent = '';
+  errors.length = 0;
+  $('viewProgress').classList.remove('hidden');
+  $('viewResult').classList.add('hidden');
+  $('log').textContent = '';
+  try{
+    log('投入を開始します（' + backupRows.length + '件、' + BATCH_SIZE + '件ずつ upsert）');
+    await importItems(sbUser.id);
+    log('投入処理が終わりました。検証します…');
+    await verifyAndReport();
+    log('完了。結果・検証の欄を確認してください。');
+  }catch(err){
+    addError('投入処理が中断しました: ' + (err.message || err));
+    await verifyAndReport().catch(() => {});
+  }finally{
+    refreshStartEnabled();
+  }
+};
+
+/* ============================================================
+   認証（index.html と同じ流れ：セッションがあればそのまま使う）
+   ============================================================ */
+function showTool(){
+  $('viewAuth').classList.add('hidden');
+  $('viewTool').classList.remove('hidden');
+  $('userInfo').textContent = sbUser ? (sbUser.email || sbUser.id) : '';
+  refreshStartEnabled();
+}
+function showAuth(){
+  $('viewAuth').classList.remove('hidden');
+  $('viewTool').classList.add('hidden');
+}
+async function initAuth(){
+  const sess = await sb.auth.getSession();
+  sbUser = sess.data.session ? sess.data.session.user : null;
+  sb.auth.onAuthStateChange((ev, session) => {
+    sbUser = session ? session.user : null;
+    if(ev === 'SIGNED_OUT'){ setSessionStatus('未ログイン', false); showAuth(); return; }
+    if(sbUser) showTool();
+  });
+  if(sbUser){
+    showTool();
+    await checkSession();
+  } else {
+    setSessionStatus('未ログイン', false);
+    showAuth();
+  }
+}
+if(sb){
+  $('authSignIn').onclick = async () => {
+    $('authMsg').textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: $('authEmail').value.trim(), password: $('authPass').value });
+    if(r.error){ $('authMsg').textContent = 'ログインできませんでした: ' + r.error.message; return; }
+    sbUser = r.data.user;
+    showTool();
+    await checkSession();
+  };
+  $('authSignOut').onclick = async () => { await sb.auth.signOut(); sbUser = null; showAuth(); };
+  initAuth().catch(e => { showAuth(); $('authMsg').textContent = '初期化に失敗しました: ' + (e.message || e); });
+} else {
+  showAuth();
+  $('authMsg').textContent = '接続の初期化に失敗しました。通信環境を確認して、ページを開き直してください。';
+}
+</script>
+</body>
+</html>
